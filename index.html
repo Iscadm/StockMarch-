@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>StockMarché</title>
+<meta name="claude:search" content="Gestion de stock pour boutiques e-commerce africaines. On ajoute des produits, on enregistre des commandes payées à la livraison, on suit les retours, le stock faible et l’argent encaissé en FCFA. Fichier clients avec relance WhatsApp et export CSV pour Meta.">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light;--bg:#f2f4fb;--card:#fff;--ink:#17194a;--mute:#5d6085;--line:#d9dcee;--brand:#27297a;--on:#fff;--mango:#ffb627;--bad:#b3261e}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0f1030;--card:#1a1c45;--ink:#eef0ff;--mute:#a9acd0;--line:#32356b;--brand:#3c3fa8;--bad:#ff8f85}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0f1030;--card:#1a1c45;--ink:#eef0ff;--mute:#a9acd0;--line:#32356b;--brand:#3c3fa8;--bad:#ff8f85}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
+header{background:var(--brand);color:var(--on);padding:20px 16px;border-bottom:6px solid var(--mango)}
+header>div,main{max-width:760px;margin:auto}
+h1,h2,b.n{font-family:'Bricolage Grotesque',system-ui,sans-serif;margin:0}
+h2{font-size:18px;margin:24px 0 8px}
+.stats{display:flex;flex-wrap:wrap;gap:24px;margin-top:12px}.stats b{display:block;font-size:22px;color:var(--mango)}
+main{padding:12px 16px 32px}
+nav{display:flex;gap:8px}
+button,input,select{font:inherit;border-radius:8px;border:1px solid var(--line);padding:9px 12px;background:var(--card);color:var(--ink);min-width:0}
+button{cursor:pointer}button.on,button.go{background:var(--mango);border-color:var(--mango);color:#17194a;font-weight:600}
+:focus-visible{outline:3px solid var(--mango);outline-offset:2px}
+form{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.row{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:8px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.row small{display:block;color:var(--mute)}.low{color:var(--bad);font-weight:700}
+#msg{color:var(--bad);min-height:1.5em}[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><div><h1>StockMarché</h1>
+<div class="stats"><div><b class="n" id="sVal">0</b>Valeur du stock (achat)</div><div><b class="n" id="sCash">0</b>Encaissé</div><div><b class="n" id="sWait">0</b>Chez les livreurs</div></div></div></header>
+<main>
+<nav><button id="tP" class="on">Produits</button><button id="tO">Commandes</button><button id="tC">Clients</button></nav>
+<div id="msg" role="status">Chargement…</div>
+<section id="P">
+<h2>Ajouter un produit</h2>
+<form id="fp">
+<input name="name" placeholder="Nom du produit" required>
+<input name="stock" type="number" min="0" placeholder="Quantité" required>
+<input name="min" type="number" min="0" placeholder="Seuil d’alerte" required>
+<input name="cost" type="number" min="0" placeholder="Prix d’achat (FCFA)" required>
+<input name="price" type="number" min="0" placeholder="Prix de vente (FCFA)" required>
+<button class="go">Ajouter le produit</button>
+</form>
+<h2>Mon stock</h2><div id="lp"></div>
+</section>
+<section id="O" hidden>
+<h2>Nouvelle commande</h2>
+<form id="fo">
+<select name="pid" required aria-label="Produit"></select>
+<input name="qty" type="number" min="1" value="1" aria-label="Quantité" required>
+<input name="client" placeholder="Nom du client" required>
+<select name="cc" aria-label="Pays"><option value="229 BJ">Bénin +229</option><option value="225 CI">Côte d’Ivoire +225</option><option value="228 TG">Togo +228</option><option value="221 SN">Sénégal +221</option><option value="226 BF">Burkina +226</option><option value="237 CM">Cameroun +237</option><option value="223 ML">Mali +223</option><option value="227 NE">Niger +227</option><option value="224 GN">Guinée +224</option><option value="241 GA">Gabon +241</option><option value="243 CD">RD Congo +243</option><option value="234 NG">Nigeria +234</option><option value="233 GH">Ghana +233</option></select>
+<input name="phone" type="tel" placeholder="Téléphone / WhatsApp" required>
+<label><input name="ok" type="checkbox" value="oui"> Accepte de recevoir nos offres</label>
+<input name="city" placeholder="Ville / quartier" required>
+<input name="driver" placeholder="Livreur">
+<button class="go">Envoyer en livraison</button>
+</form>
+<h2>Suivi</h2><div id="lo"></div>
+</section>
+<section id="C" hidden>
+<h2>Mes clients</h2>
+<form onsubmit="return false"><select id="seg" aria-label="Filtre"><option value="all">Tous les clients</option><option value="ok">Livrés (déjà acheté)</option><option value="wait">En cours de livraison</option><option value="ko">Non livrés, à relancer</option></select><button type="button" id="csv">Exporter pour Meta (CSV)</button></form>
+<p><small>L’export ne contient que les clients qui ont accepté de recevoir vos offres.</small></p>
+<textarea id="out" rows="6" style="width:100%" aria-label="Contenu CSV" hidden></textarea>
+<div id="lc"></div>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let db=null,products=[],orders=[];
+const money=n=>Math.round(n).toLocaleString('fr-FR')+' F';
+const say=t=>$('msg').textContent=t||'';
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+function el(tag,text,cls){const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e}
+function row(title,sub,cls){const r=el('div',null,'row'),d=el('div');d.append(el('strong',title),el('small',sub,cls));const a=el('div');r.append(d,a);return [r,a]}
+function btn(label,fn){const b=el('button',label);b.onclick=()=>{b.disabled=true;fn(b)};return b}
+async function save(col,item,remove){
+  const list=col==='products'?products:orders;
+  try{
+    if(db){const ref=db.doc(col+'/'+item.id);const {id,...data}=item;remove?await ref.delete():await ref.set(data)}
+    else{const i=list.findIndex(x=>x.id===item.id);remove?list.splice(i,1):i<0?list.push(item):list[i]=item;localStorage.setItem('stockmarche',JSON.stringify({products,orders}));draw()}
+    return true;
+  }catch(e){say('Enregistrement impossible. Vérifiez vos droits ou la connexion, puis réessayez.');draw();return false}
+}
+function intl(o){
+  let n=String(o.phone||'').trim();const code=(o.cc||'229 BJ').split(' ')[0];
+  const full=/^(\+|00)/.test(n);n=n.replace(/\D/g,'');
+  if(full)return n.replace(/^00/,'');
+  if(['234','233','243'].includes(code))n=n.replace(/^0/,'');
+  return n?code+n:'';
+}
+function clients(){
+  const m=new Map();
+  for(const o of [...orders].sort((a,b)=>a.at-b.at)){
+    const tel=intl(o),key=tel||o.client;
+    const c=m.get(key)||{st:new Set(),spent:0,ok:false};
+    Object.assign(c,{tel,name:o.client,city:o.city,country:(o.cc||'229 BJ').split(' ')[1],last:o.name});
+    c.ok=o.ok==='oui';c.st.add(o.status);if(o.status==='Livrée')c.spent+=o.total;m.set(key,c);
+  }
+  const seg=$('seg').value;
+  for(const c of m.values())c.seg=c.st.has('En livraison')?'wait':c.st.has('Livrée')?'ok':'ko';
+  return [...m.values()].filter(c=>seg==='all'||(seg==='ok'?c.st.has('Livrée'):c.seg===seg));
+}
+function drawClients(){
+  const box=$('lc'),list=clients();box.replaceChildren(el('p',list.length+' client(s)'));
+  for(const c of list){
+    const label={ok:'Livré',wait:'En cours',ko:'Non livré'}[c.seg];
+    const [r,a]=row(c.name,[c.tel&&'+'+c.tel,c.city,c.last,label,money(c.spent)+' payés',c.ok?'accepte les offres':'sans accord pub'].filter(Boolean).join(' · '));
+    if(c.tel){
+      const text={ok:'merci pour votre achat ! Nous avons des nouveautés pour vous.',wait:'votre colis ('+c.last+') est en route. Êtes-vous disponible pour le recevoir ?',ko:'votre commande ('+c.last+') n’a pas pu être livrée. Voulez-vous la reprogrammer ?'}[c.seg];
+      const l=el('a','Relancer sur WhatsApp');l.href='https://wa.me/'+c.tel+'?text='+encodeURIComponent('Bonjour '+c.name+', '+text);l.target='_blank';l.rel='noopener';l.style.color='inherit';a.append(l);
+    }
+    box.append(r);
+  }
+}
+$('seg').onchange=()=>{$('out').hidden=true;drawClients()};
+$('csv').onclick=async()=>{
+  const list=clients().filter(c=>c.ok&&c.tel);
+  if(!list.length)return say('Aucun client à exporter avec ce filtre (accord pub et téléphone requis).');
+  const q=v=>'"'+String(v||'').replace(/^[=+\-@]+/,'').replace(/"/g,'""')+'"';
+  const data=['phone,fn,ct,country',...list.map(c=>[c.tel,c.name,c.city,c.country].map(q).join(','))].join('\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'text/csv'}));a.download='clients-meta.csv';a.click();say();
+};
+function draw(){
+  drawClients();
+  const lp=$('lp'),lo=$('lo');lp.replaceChildren();lo.replaceChildren();
+  for(const p of products){
+    const low=p.stock<=p.min;
+    const [r,a]=row(p.name,(low?'Stock faible : ':'En stock : ')+p.stock+' · vente '+money(p.price),low?'low':'');
+    a.append(btn('+1',()=>save('products',{...p,stock:p.stock+1})),' ',btn('Supprimer',b=>{
+      if(b.dataset.ok)return save('products',p,true);
+      b.dataset.ok=1;b.textContent='Confirmer ?';b.disabled=false}));
+    lp.append(r);
+  }
+  if(!products.length)lp.append(el('p','Aucun produit. Ajoutez le premier avec le formulaire ci-dessus.'));
+  for(const o of [...orders].reverse().sort((a,b)=>b.at-a.at)){
+    const [r,a]=row(o.qty+' × '+o.name+' — '+money(o.total),[o.client,o.phone,o.city,o.driver,o.status].filter(Boolean).join(' · '));
+    if(o.status==='En livraison')a.append(btn('Livrée et payée',()=>save('orders',{...o,status:'Livrée'})),' ',btn('Retournée',async()=>{
+      if(!await save('orders',{...o,status:'Retournée'}))return;
+      const p=products.find(x=>x.id===o.pid);if(p)save('products',{...p,stock:p.stock+o.qty})}));
+    lo.append(r);
+  }
+  if(!orders.length)lo.append(el('p','Aucune commande pour le moment.'));
+  const s=$('fo').pid,keep=s.value;
+  s.replaceChildren(new Option('Choisir un produit',''),...products.map(p=>new Option(p.name+' ('+p.stock+')',p.id)));s.value=keep;
+  const sum=st=>orders.filter(o=>o.status===st).reduce((t,o)=>t+o.total,0);
+  $('sVal').textContent=money(products.reduce((t,p)=>t+p.stock*p.cost,0));
+  $('sCash').textContent=money(sum('Livrée'));$('sWait').textContent=money(sum('En livraison'));
+}
+const tabs=[['tP','P'],['tO','O'],['tC','C']];
+for(const [t,s] of tabs)$(t).onclick=()=>{for(const [a,b] of tabs){$(a).className=a===t?'on':'';$(b).hidden=b!==s}};
+$('fp').onsubmit=async e=>{e.preventDefault();const f=e.target,d=Object.fromEntries(new FormData(f));
+  for(const k of ['stock','min','cost','price'])d[k]=+d[k];
+  if(await save('products',{id:uid(),...d})){f.reset();say()}};
+$('fo').onsubmit=async e=>{e.preventDefault();const f=e.target,d=Object.fromEntries(new FormData(f));
+  const p=products.find(x=>x.id===d.pid),q=+d.qty;
+  if(!p)return say('Choisissez un produit.');
+  if(q>p.stock)return say('Stock insuffisant : il reste '+p.stock+'.');
+  const b=f.querySelector('.go');b.disabled=true;
+  if(await save('orders',{id:uid(),...d,qty:q,name:p.name,total:q*p.price,status:'En livraison',at:Date.now()})){
+    await save('products',{...p,stock:p.stock-q});f.reset();say()}
+  b.disabled=false};
+(async()=>{
+  const forms=document.querySelectorAll('.go');forms.forEach(b=>b.disabled=true);
+  try{db=window.claude?await claude.use('db'):null}catch(e){}
+  forms.forEach(b=>b.disabled=false);
+  if(!db){try{const v=JSON.parse(localStorage.getItem('stockmarche'));if(v){products=v.products||[];orders=v.orders||[]}}catch(e){say('Lecture des données impossible.');forms.forEach(b=>b.disabled=true);return}}
+  draw();
+  if(!db)return say();
+  say();
+  const fail=()=>say('Lecture des données impossible. Rouvrez la page.');
+  db.collection('products').onSnapshot(s=>{products=s.docs.map(d=>({...d.data(),id:d.id}));draw()},fail);
+  db.collection('orders').onSnapshot(s=>{orders=s.docs.map(d=>({...d.data(),id:d.id}));draw()},fail);
+})();
+</script>
+</body>
+</html>
